@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TW Foto-Messer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap');
+
+  :root {
+    --red: #E8001C;
+    --black: #0A0A0A;
+    --white: #F5F3EE;
+    --gray: #2A2A2A;
+    --gray2: #444;
+    --accent: #FFD000;
+    --font-head: 'Bebas Neue', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --font-body: 'IBM Plex Sans', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* HEADER */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px 10px;
+    border-bottom: 2px solid var(--red);
+    background: var(--black);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--font-head);
+    font-size: 1.7rem;
+    letter-spacing: 2px;
+    color: var(--white);
+    line-height: 1;
+  }
+  .logo span { color: var(--red); }
+  .badge {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    background: var(--red);
+    color: var(--white);
+    padding: 3px 8px;
+    border-radius: 2px;
+    letter-spacing: 1px;
+  }
+
+  /* TABS */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--gray);
+    background: var(--gray);
+  }
+  .tab {
+    flex: 1;
+    padding: 12px 8px;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 1px;
+    text-align: center;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: #888;
+    text-transform: uppercase;
+    transition: all 0.2s;
+    border-bottom: 3px solid transparent;
+  }
+  .tab.active {
+    color: var(--white);
+    background: var(--black);
+    border-bottom-color: var(--red);
+  }
+
+  /* PANELS */
+  .panel { display: none; padding: 16px; }
+  .panel.active { display: block; }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 2px dashed var(--gray2);
+    border-radius: 6px;
+    padding: 32px 16px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.2s;
+    position: relative;
+    overflow: hidden;
+    background: #111;
+  }
+  .upload-zone:active { border-color: var(--red); }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+  .upload-zone .icon { font-size: 2.5rem; margin-bottom: 10px; }
+  .upload-zone p { font-size: 0.85rem; color: #888; font-family: var(--font-mono); }
+  .upload-zone p strong { color: var(--white); display: block; font-size: 1rem; margin-bottom: 4px; }
+
+  /* IMAGE PREVIEW */
+  #preview-container {
+    position: relative;
+    margin: 14px 0;
+    border-radius: 6px;
+    overflow: hidden;
+    display: none;
+    background: #111;
+  }
+  #preview-img {
+    width: 100%;
+    display: block;
+    max-height: 50vh;
+    object-fit: contain;
+  }
+  #canvas-overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    cursor: crosshair;
+    touch-action: none;
+  }
+  .drawing-hint {
+    position: absolute;
+    bottom: 8px; left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.8);
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    color: var(--accent);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  /* TOOLS */
+  .tool-bar {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .tool-btn {
+    padding: 8px 14px;
+    border: 1.5px solid var(--gray2);
+    border-radius: 4px;
+    background: none;
+    color: #aaa;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.15s;
+    flex: 1;
+    text-align: center;
+  }
+  .tool-btn.active, .tool-btn:active {
+    background: var(--red);
+    border-color: var(--red);
+    color: var(--white);
+  }
+  .tool-btn.secondary { border-color: var(--accent); color: var(--accent); }
+  .tool-btn.secondary:active { background: var(--accent); color: var(--black); }
+
+  /* SCALE INPUT */
+  .scale-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+    background: #111;
+    border: 1px solid var(--gray2);
+    border-radius: 4px;
+    padding: 8px 12px;
+  }
+  .scale-row label { font-family: var(--font-mono); font-size: 0.65rem; color: #888; white-space: nowrap; }
+  .scale-row input {
+    flex: 1;
+    background: none;
+    border: none;
+    color: var(--white);
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    text-align: center;
+    width: 60px;
+  }
+  .scale-row input:focus { outline: none; }
+  .scale-row select {
+    background: var(--gray);
+    border: none;
+    color: var(--white);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 4px;
+    border-radius: 3px;
+  }
+
+  /* MAIN ACTION BTN */
+  .btn-primary {
+    width: 100%;
+    padding: 16px;
+    background: var(--red);
+    color: var(--white);
+    border: none;
+    border-radius: 4px;
+    font-family: var(--font-head);
+    font-size: 1.2rem;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    margin-bottom: 12px;
+  }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary:active:not(:disabled) { opacity: 0.8; }
+
+  /* RESULTS */
+  .results-box {
+    background: #111;
+    border: 1px solid var(--gray2);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .results-box h3 {
+    font-family: var(--font-head);
+    font-size: 1rem;
+    letter-spacing: 2px;
+    color: var(--red);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .result-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 8px 0;
+    border-bottom: 1px solid #1e1e1e;
+    font-size: 0.85rem;
+  }
+  .result-item:last-child { border-bottom: none; }
+  .result-label { color: #888; font-size: 0.75rem; font-family: var(--font-mono); }
+  .result-value { font-family: var(--font-mono); font-size: 1rem; color: var(--white); }
+  .result-value.highlight { color: var(--accent); font-size: 1.1rem; }
+
+  /* AI ANALYSIS BOX */
+  .ai-box {
+    background: linear-gradient(135deg, #0f0f0f, #1a1212);
+    border: 1px solid #3a2020;
+    border-radius: 6px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .ai-box h3 {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+    color: var(--red);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .ai-thinking {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #888;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+  .dot-anim span {
+    animation: blink 1.2s infinite;
+    color: var(--red);
+  }
+  .dot-anim span:nth-child(2) { animation-delay: 0.2s; }
+  .dot-anim span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%,80%,100%{opacity:0} 40%{opacity:1} }
+
+  .ai-text {
+    font-size: 0.82rem;
+    line-height: 1.6;
+    color: #ccc;
+  }
+  .ai-tag {
+    display: inline-block;
+    background: var(--red);
+    color: var(--white);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    padding: 2px 7px;
+    border-radius: 2px;
+    margin-right: 4px;
+    margin-bottom: 4px;
+  }
+  .ai-tag.yellow { background: var(--accent); color: var(--black); }
+
+  /* MEASUREMENTS LIST */
+  .meas-list { margin-bottom: 12px; }
+  .meas-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #111;
+    border: 1px solid var(--gray2);
+    border-radius: 4px;
+    margin-bottom: 6px;
+  }
+  .meas-color { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+  .meas-info { flex: 1; }
+  .meas-info .meas-name { font-size: 0.8rem; margin-bottom: 2px; }
+  .meas-info .meas-val { font-family: var(--font-mono); font-size: 0.75rem; color: var(--accent); }
+  .meas-delete { background: none; border: none; color: #555; font-size: 1.1rem; cursor: pointer; padding: 4px; }
+  .meas-delete:active { color: var(--red); }
+
+  /* SECTION TITLE */
+  .section-title {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    color: #555;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--gray2);
+  }
+
+  /* COUNT PANEL */
+  .count-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .count-card {
+    background: #111;
+    border: 1px solid var(--gray2);
+    border-radius: 6px;
+    padding: 14px 12px;
+    text-align: center;
+    position: relative;
+  }
+  .count-card .count-num {
+    font-family: var(--font-head);
+    font-size: 2.5rem;
+    color: var(--white);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .count-card .count-label {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    color: #666;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .count-card .count-unit {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--accent);
+    margin-top: 2px;
+  }
+  .count-card.red-card { border-color: var(--red); }
+  .count-card.red-card .count-num { color: var(--red); }
+
+  /* SPINNER */
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid #333;
+    border-top-color: var(--red);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* NOTIFICATION */
+  .notif {
+    position: fixed;
+    bottom: 20px; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--gray);
+    color: var(--white);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 10px 20px;
+    border-radius: 20px;
+    border-left: 3px solid var(--red);
+    transition: transform 0.3s;
+    z-index: 999;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .notif.show { transform: translateX(-50%) translateY(0); }
+
+  /* MODE TOGGLE */
+  .mode-toggle {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .mode-btn {
+    flex: 1;
+    padding: 9px 6px;
+    background: #111;
+    border: 1.5px solid var(--gray2);
+    border-radius: 4px;
+    color: #777;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .mode-btn.active { border-color: var(--accent); color: var(--accent); background: #1a1800; }
+
+  select {
+    width: 100%;
+    background: var(--gray);
+    border: 1px solid var(--gray2);
+    color: var(--white);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    padding: 10px 12px;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    -webkit-appearance: none;
+  }
+
+  .info-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .info-pill {
+    flex: 1;
+    background: #111;
+    border: 1px solid #222;
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: #888;
+    text-align: center;
+  }
+  .info-pill strong { display: block; color: var(--white); font-size: 0.85rem; }
+
+  .export-btn {
+    width: 100%;
+    padding: 12px;
+    background: none;
+    border: 1.5px solid var(--accent);
+    border-radius: 4px;
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 1px;
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  .export-btn:active { background: var(--accent); color: var(--black); }
+
+  hr.divider { border: none; border-top: 1px solid #1e1e1e; margin: 14px 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">TW <span>FOTO</span>MESSER</div>
+    <div style="font-family:var(--font-mono);font-size:0.55rem;color:#555;margin-top:2px;">THOMAS WILLWACHER FLIESENLEGERMEISTER</div>
+  </div>
+  <div class="badge">KI + MANUELL</div>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('messen')">📐 Messen</button>
+  <button class="tab" onclick="switchTab('zaehlen')">🔢 Zählen</button>
+  <button class="tab" onclick="switchTab('ergebnisse')">📊 Ergebnis</button>
+</div>
+
+<!-- MESSEN TAB -->
+<div class="panel active" id="tab-messen">
+
+  <div class="section-title">Foto laden</div>
+  <div class="upload-zone" id="upload-zone">
+    <input type="file" accept="image/*" capture="environment" id="file-input" onchange="loadImage(this)">
+    <div class="icon">📷</div>
+    <p><strong>Foto aufnehmen oder auswählen</strong>Kamera oder Galerie</p>
+  </div>
+
+  <div id="preview-container">
+    <img id="preview-img" src="" alt="Vorschau">
+    <canvas id="canvas-overlay"></canvas>
+    <div class="drawing-hint" id="draw-hint">👆 Fläche antippen und ziehen</div>
+  </div>
+
+  <div id="measure-controls" style="display:none">
+    <div class="section-title">Messmodus</div>
+    <div class="mode-toggle">
+      <button class="mode-btn active" onclick="setMode('area')" id="mode-area">◼ Fläche</button>
+      <button class="mode-btn" onclick="setMode('line')" id="mode-line">— Linie</button>
+      <button class="mode-btn" onclick="setMode('scale')" id="mode-scale">📏 Maßstab</button>
+    </div>
+
+    <div class="scale-row">
+      <label>REFERENZ:</label>
+      <input type="number" id="ref-length" value="60" min="1" max="9999">
+      <select id="ref-unit">
+        <option value="cm">cm</option>
+        <option value="m">m</option>
+        <option value="mm">mm</option>
+      </select>
+      <span style="font-family:var(--font-mono);font-size:0.65rem;color:#555">= 1 Fliese</span>
+    </div>
+
+    <div class="section-title">Kategorie</div>
+    <select id="measure-category">
+      <option value="Fliese">🔲 Fliese / Kachel</option>
+      <option value="Raum">🏠 Raum / Fläche</option>
+      <option value="Objekt">📦 Objekt / Material</option>
+      <option value="Wand">🧱 Wand</option>
+      <option value="Boden">⬛ Boden</option>
+      <option value="Decke">⬜ Decke</option>
+    </select>
+
+    <div class="meas-list" id="meas-list"></div>
+
+    <div class="tool-bar">
+      <button class="tool-btn secondary" onclick="undoLast()">↩ Rückgängig</button>
+      <button class="tool-btn secondary" onclick="clearAll()">🗑 Alle löschen</button>
+    </div>
+
+    <button class="btn-primary" onclick="runAI()">🤖 KI ANALYSIEREN</button>
+  </div>
+
+  <div class="ai-box" id="ai-box" style="display:none">
+    <h3>▶ KI-ANALYSE</h3>
+    <div id="ai-content">
+      <div class="ai-thinking">
+        <span class="spinner"></span>
+        <span>Analysiere Foto<span class="dot-anim"><span>.</span><span>.</span><span>.</span></span></span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ZÄHLEN TAB -->
+<div class="panel" id="tab-zaehlen">
+
+  <div class="section-title">Zähl-Modus</div>
+  <div class="upload-zone" id="upload-zone2">
+    <input type="file" accept="image/*" capture="environment" id="file-input2" onchange="loadImage2(this)">
+    <div class="icon">📷</div>
+    <p><strong>Foto für Zählung</strong>Kamera oder Galerie</p>
+  </div>
+
+  <div id="count-preview-container" style="display:none;position:relative;margin:14px 0;border-radius:6px;overflow:hidden;background:#111">
+    <img id="count-img" style="width:100%;display:block;max-height:45vh;object-fit:contain">
+    <canvas id="count-canvas" style="position:absolute;top:0;left:0;width:100%;height:100%;cursor:crosshair;touch-action:none"></canvas>
+    <div class="drawing-hint">👆 Objekte antippen zum Zählen</div>
+  </div>
+
+  <div id="count-controls" style="display:none">
+    <div class="section-title">Was zählen?</div>
+    <select id="count-category" onchange="updateCountCategory()">
+      <option value="Fliesen">🔲 Fliesen / Kacheln</option>
+      <option value="Objekte">📦 Objekte / Materialien</option>
+      <option value="Löcher">⭕ Löcher / Aussparungen</option>
+      <option value="Fugen">〰 Fugen / Linien</option>
+      <option value="Sonstiges">✏️ Sonstiges</option>
+    </select>
+
+    <div class="count-grid">
+      <div class="count-card red-card">
+        <div class="count-num" id="manual-count">0</div>
+        <div class="count-label">Manuell</div>
+        <div class="count-unit" id="count-cat-label">Fliesen</div>
+      </div>
+      <div class="count-card">
+        <div class="count-num" id="ai-count">–</div>
+        <div class="count-label">KI-Schätzung</div>
+        <div class="count-unit" id="count-cat-label2">Fliesen</div>
+      </div>
+    </div>
+
+    <div class="tool-bar">
+      <button class="tool-btn secondary" onclick="undoCount()">↩ Letzten entf.</button>
+      <button class="tool-btn secondary" onclick="resetCount()">🗑 Reset</button>
+    </div>
+
+    <button class="btn-primary" onclick="runCountAI()">🤖 KI ZÄHLEN LASSEN</button>
+
+    <div class="ai-box" id="count-ai-box" style="display:none">
+      <h3>▶ KI-ZÄHLUNG</h3>
+      <div id="count-ai-content">
+        <div class="ai-thinking"><span class="spinner"></span><span>Zähle Objekte<span class="dot-anim"><span>.</span><span>.</span><span>.</span></span></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ERGEBNISSE TAB -->
+<div class="panel" id="tab-ergebnisse">
+  <div class="section-title">Zusammenfassung</div>
+
+  <div class="count-grid" id="summary-grid">
+    <div class="count-card">
+      <div class="count-num" id="sum-meas">0</div>
+      <div class="count-label">Messungen</div>
+      <div class="count-unit">gesamt</div>
+    </div>
+    <div class="count-card red-card">
+      <div class="count-num" id="sum-area">0</div>
+      <div class="count-label">Gesamtfläche</div>
+      <div class="count-unit">m²</div>
+    </div>
+    <div class="count-card">
+      <div class="count-num" id="sum-count">0</div>
+      <div class="count-label">Gezählte Obj.</div>
+      <div class="count-unit">Stück</div>
+    </div>
+    <div class="count-card">
+      <div class="count-num" id="sum-ai-count">–</div>
+      <div class="count-label">KI-Zählung</div>
+      <div class="count-unit">Stück</div>
+    </div>
+  </div>
+
+  <div class="results-box" id="results-detail">
+    <h3>📐 Messpositionen</h3>
+    <div id="results-list">
+      <div style="color:#555;font-family:var(--font-mono);font-size:0.75rem;text-align:center;padding:20px">
+        Noch keine Messungen vorhanden.<br>Messen-Tab verwenden.
+      </div>
+    </div>
+  </div>
+
+  <div class="results-box" id="material-box">
+    <h3>🧱 Materialbedarf (inkl. 10% Verschnitt)</h3>
+    <div id="material-list">
+      <div style="color:#555;font-family:var(--font-mono);font-size:0.75rem;text-align:center;padding:20px">
+        Noch keine Daten.
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+  <button class="export-btn" onclick="exportTXT()">⬇ EXPORT ALS TEXT</button>
+  <button class="export-btn" onclick="copyToClipboard()">📋 IN ZWISCHENABLAGE</button>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="notif" id="notif"></div>
+
+<script>
+// ============ STATE ============
+let currentMode = 'area';
+let imgNaturalW = 0, imgNaturalH = 0;
+let imgDisplayW = 0, imgDisplayH = 0;
+let scalePixPerUnit = null; // pixels per cm
+let scaleLineStart = null;
+let isDrawing = false;
+let startX, startY;
+let measurements = [];
+let countPoints = [];
+let countImgData = null;
+let aiCountResult = null;
+
+const COLORS = ['#E8001C','#FFD000','#00C9A7','#FF6B35','#7B68EE','#20B2AA','#FF69B4','#32CD32'];
+let colorIdx = 0;
+
+// ============ TAB ============
+function switchTab(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + id).classList.add('active');
+  event.target.classList.add('active');
+  if (id === 'ergebnisse') updateResults();
+}
+
+// ============ LOAD IMAGE ============
+function loadImage(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('preview-img');
+    img.onload = () => {
+      imgNaturalW = img.naturalWidth;
+      imgNaturalH = img.naturalHeight;
+      const container = document.getElementById('preview-container');
+      container.style.display = 'block';
+      setupCanvas();
+      document.getElementById('measure-controls').style.display = 'block';
+      measurements = [];
+      renderMeasList();
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+function loadImage2(input) {
+  if (!input.files[0]) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = document.getElementById('count-img');
+    img.onload = () => {
+      countPoints = [];
+      document.getElementById('manual-count').textContent = '0';
+      document.getElementById('ai-count').textContent = '–';
+      aiCountResult = null;
+      const container = document.getElementById('count-preview-container');
+      container.style.display = 'block';
+      document.getElementById('count-controls').style.display = 'block';
+      setupCountCanvas();
+      countImgData = e.target.result;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(input.files[0]);
+}
+
+// ============ CANVAS SETUP ============
+function setupCanvas() {
+  const img = document.getElementById('preview-img');
+  const canvas = document.getElementById('canvas-overlay');
+  const rect = img.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  imgDisplayW = rect.width;
+  imgDisplayH = rect.height;
+  canvas.addEventListener('touchstart', onTouchStart, {passive: false});
+  canvas.addEventListener('touchmove', onTouchMove, {passive: false});
+  canvas.addEventListener('touchend', onTouchEnd, {passive: false});
+  canvas.addEventListener('mousedown', onMouseDown);
+  canvas.addEventListener('mousemove', onMouseMove);
+  canvas.addEventListener('mouseup', onMouseUp);
+  redrawCanvas();
+}
+
+function setupCountCanvas() {
+  const img = document.getElementById('count-img');
+  const canvas = document.getElementById('count-canvas');
+  const rect = img.getBoundingClientRect();
+  canvas.width = rect.width;
+  canvas.height = rect.height;
+  canvas.addEventListener('touchstart', onCountTouch, {passive: false});
+  canvas.addEventListener('mousedown', onCountClick);
+  redrawCountCanvas();
+}
+
+// ============ DRAW EVENTS ============
+function getPos(e, canvas) {
+  const rect = canvas.getBoundingClientRect();
+  if (e.touches) {
+    return { x: e.touches[0].clientX - rect.left, y: e.touches[0].clientY - rect.top };
+  }
+  return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+}
+
+function onTouchStart(e) { e.preventDefault(); const pos = getPos(e, this); onDown(pos.x, pos.y); }
+function onTouchMove(e)  { e.preventDefault(); const pos = getPos(e, this); onMove(pos.x, pos.y); }
+function onTouchEnd(e)   { e.preventDefault(); onUp(); }
+function onMouseDown(e)  { const pos = getPos(e, this); onDown(pos.x, pos.y); }
+function onMouseMove(e)  { const pos = getPos(e, this); onMove(pos.x, pos.y); }
+function onMouseUp(e)    { onUp(); }
+
+let tempEndX, tempEndY;
+
+function onDown(x, y) {
+  isDrawing = true;
+  startX = x; startY = y;
+  if (currentMode === 'scale') {
+    scaleLineStart = {x, y};
+  }
+}
+function onMove(x, y) {
+  if (!isDrawing) return;
+  tempEndX = x; tempEndY = y;
+  redrawCanvas();
+  drawTemp(startX, startY, x, y);
+}
+function onUp() {
+  if (!isDrawing) return;
+  isDrawing = false;
+  if (!tempEndX) return;
+  const dx = tempEndX - startX, dy = tempEndY - startY;
+  const pixLen = Math.sqrt(dx*dx + dy*dy);
+  if (pixLen < 10) return;
+
+  if (currentMode === 'scale') {
+    const refLen = parseFloat(document.getElementById('ref-length').value) || 60;
+    scalePixPerUnit = pixLen / refLen;
+    showNotif(`✓ Maßstab gesetzt: 1cm = ${(pixLen/refLen).toFixed(2)}px`);
+    setMode('area');
+    return;
+  }
+
+  const cat = document.getElementById('measure-category').value;
+  const color = COLORS[colorIdx % COLORS.length]; colorIdx++;
+
+  if (currentMode === 'area') {
+    // rectangle area
+    const w_px = Math.abs(tempEndX - startX);
+    const h_px = Math.abs(tempEndY - startY);
+    let w_real = null, h_real = null, area_real = null;
+    if (scalePixPerUnit) {
+      w_real = w_px / scalePixPerUnit; // cm
+      h_real = h_px / scalePixPerUnit;
+      area_real = (w_real * h_real) / 10000; // m²
+    }
+    measurements.push({
+      id: Date.now(), type: 'area', cat,
+      x: Math.min(startX, tempEndX), y: Math.min(startY, tempEndY),
+      w: w_px, h: h_px,
+      w_real, h_real, area_real, color,
+      label: `${cat} ${measurements.filter(m=>m.cat===cat).length+1}`
+    });
+  } else {
+    let len_px = pixLen;
+    let len_real = scalePixPerUnit ? len_px / scalePixPerUnit : null;
+    measurements.push({
+      id: Date.now(), type: 'line', cat,
+      x1: startX, y1: startY, x2: tempEndX, y2: tempEndY,
+      len_px, len_real, color,
+      label: `${cat} ${measurements.filter(m=>m.cat===cat).length+1}`
+    });
+  }
+
+  tempEndX = null; tempEndY = null;
+  redrawCanvas();
+  renderMeasList();
+  updateSummary();
+}
+
+// ============ DRAW ============
+function redrawCanvas() {
+  const canvas = document.getElementById('canvas-overlay');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  measurements.forEach(m => drawMeasurement(ctx, m));
+}
+
+function drawMeasurement(ctx, m) {
+  ctx.strokeStyle = m.color;
+  ctx.fillStyle = m.color + '33';
+  ctx.lineWidth = 2;
+  if (m.type === 'area') {
+    ctx.fillRect(m.x, m.y, m.w, m.h);
+    ctx.strokeRect(m.x, m.y, m.w, m.h);
+    ctx.fillStyle = m.color;
+    ctx.font = 'bold 11px IBM Plex Mono, monospace';
+    ctx.fillText(m.label, m.x + 4, m.y + 14);
+    if (m.area_real) {
+      ctx.fillText(`${m.area_real.toFixed(2)}m²`, m.x + 4, m.y + 27);
+    }
+  } else {
+    ctx.beginPath();
+    ctx.moveTo(m.x1, m.y1); ctx.lineTo(m.x2, m.y2);
+    ctx.stroke();
+    ctx.fillStyle = m.color;
+    ctx.font = 'bold 11px IBM Plex Mono, monospace';
+    const mx = (m.x1+m.x2)/2, my = (m.y1+m.y2)/2;
+    ctx.fillText(m.len_real ? `${m.len_real.toFixed(1)}cm` : `${m.len_px.toFixed(0)}px`, mx+4, my-4);
+  }
+}
+
+function drawTemp(x1, y1, x2, y2) {
+  const canvas = document.getElementById('canvas-overlay');
+  const ctx = canvas.getContext('2d');
+  ctx.strokeStyle = '#FFD000';
+  ctx.fillStyle = '#FFD00022';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6,3]);
+  if (currentMode === 'area') {
+    ctx.fillRect(Math.min(x1,x2), Math.min(y1,y2), Math.abs(x2-x1), Math.abs(y2-y1));
+    ctx.strokeRect(Math.min(x1,x2), Math.min(y1,y2), Math.abs(x2-x1), Math.abs(y2-y1));
+  } else {
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
+// ============ COUNT CANVAS ============
+function onCountTouch(e) { e.preventDefault(); const pos = getPos(e, this); addCountPoint(pos.x, pos.y); }
+function onCountClick(e) { const pos = getPos(e, this); addCountPoint(pos.x, pos.y); }
+
+function addCountPoint(x, y) {
+  countPoints.push({x, y});
+  document.getElementById('manual-count').textContent = countPoints.length;
+  redrawCountCanvas();
+}
+function redrawCountCanvas() {
+  const canvas = document.getElementById('count-canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  countPoints.forEach((p, i) => {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 10, 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(232,0,28,0.35)';
+    ctx.fill();
+    ctx.strokeStyle = '#E8001C';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(i+1, p.x, p.y);
+  });
+}
+
+function undoCount() { if (countPoints.length) { countPoints.pop(); document.getElementById('manual-count').textContent = countPoints.length; redrawCountCanvas(); } }
+function resetCount() { countPoints = []; document.getElementById('manual-count').textContent = '0'; document.getElementById('ai-count').textContent = '–'; aiCountResult = null; redrawCountCanvas(); updateSummary(); }
+function updateCountCategory() {
+  const cat = document.getElementById('count-category').value;
+  document.getElementById('count-cat-label').textContent = cat;
+  document.getElementById('count-cat-label2').textContent = cat;
+}
+
+// ============ MODE ============
+function setMode(m) {
+  currentMode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('mode-' + m).classList.add('active');
+  const hint = document.getElementById('draw-hint');
+  if (m === 'area') hint.textContent = '👆 Fläche antippen und ziehen';
+  else if (m === 'line') hint.textContent = '👆 Linie von A nach B ziehen';
+  else hint.textContent = '📏 Referenzlinie ziehen (z.B. 1 Fliese)';
+}
+
+// ============ MEAS LIST ============
+function renderMeasList() {
+  const list = document.getElementById('meas-list');
+  if (!measurements.length) { list.innerHTML = ''; return; }
+  list.innerHTML = measurements.map(m => `
+    <div class="meas-item">
+      <div class="meas-color" style="background:${m.color}"></div>
+      <div class="meas-info">
+        <div class="meas-name">${m.label}</div>
+        <div class="meas-val">${
+          m.type === 'area'
+            ? (m.area_real ? `${m.area_real.toFixed(3)} m² (${(m.w_real||0).toFixed(1)}×${(m.h_real||0).toFixed(1)} cm)` : `${m.w}×${m.h}px`)
+            : (m.len_real ? `${m.len_real.toFixed(1)} cm` : `${m.len_px.toFixed(0)}px`)
+        }</div>
+      </div>
+      <button class="meas-delete" onclick="deleteMeas(${m.id})">✕</button>
+    </div>
+  `).join('');
+}
+
+function deleteMeas(id) { measurements = measurements.filter(m => m.id !== id); redrawCanvas(); renderMeasList(); updateSummary(); }
+function undoLast() { measurements.pop(); redrawCanvas(); renderMeasList(); updateSummary(); }
+function clearAll() { measurements = []; redrawCanvas(); renderMeasList(); updateSummary(); }
+
+// ============ SUMMARY ============
+function updateSummary() {
+  const areas = measurements.filter(m => m.type === 'area' && m.area_real);
+  const total = areas.reduce((s, m) => s + m.area_real, 0);
+  document.getElementById('sum-meas').textContent = measurements.length;
+  document.getElementById('sum-area').textContent = total.toFixed(2);
+  document.getElementById('sum-count').textContent = countPoints.length;
+  if (aiCountResult !== null) document.getElementById('sum-ai-count').textContent = aiCountResult;
+}
+
+// ============ RESULTS ============
+function updateResults() {
+  updateSummary();
+  const list = document.getElementById('results-list');
+  if (!measurements.length) {
+    list.innerHTML = '<div style="color:#555;font-family:var(--font-mono);font-size:0.75rem;text-align:center;padding:20px">Noch keine Messungen.</div>';
+  } else {
+    list.innerHTML = measurements.map(m => `
+      <div class="result-item">
+        <div>
+          <div style="font-size:0.8rem">${m.label}</div>
+          <div class="result-label">${m.cat} · ${m.type === 'area' ? 'Fläche' : 'Länge'}</div>
+        </div>
+        <div class="result-value highlight">${
+          m.type === 'area'
+            ? (m.area_real ? m.area_real.toFixed(3)+' m²' : m.w+'×'+m.h+'px')
+            : (m.len_real ? m.len_real.toFixed(1)+' cm' : m.len_px.toFixed(0)+'px')
+        }</div>
+      </div>
+    `).join('');
+  }
+
+  // Material
+  const areas = measurements.filter(m => m.type === 'area' && m.area_real);
+  const total = areas.reduce((s, m) => s + m.area_real, 0);
+  const matList = document.getElementById('material-list');
+  if (!total) {
+    matList.innerHTML = '<div style="color:#555;font-family:var(--font-mono);font-size:0.75rem;text-align:center;padding:20px">Flächen messen für Materialbedarf.</div>';
+  } else {
+    const withWaste = total * 1.10;
+    matList.innerHTML = `
+      <div class="result-item"><div class="result-label">Nettofläche</div><div class="result-value">${total.toFixed(3)} m²</div></div>
+      <div class="result-item"><div class="result-label">+10% Verschnitt</div><div class="result-value highlight">${withWaste.toFixed(3)} m²</div></div>
+      <div class="result-item"><div class="result-label">Fliesen 60×60cm (ca.)</div><div class="result-value">${Math.ceil(withWaste / 0.36)} Stk</div></div>
+      <div class="result-item"><div class="result-label">Fliesen 30×30cm (ca.)</div><div class="result-value">${Math.ceil(withWaste / 0.09)} Stk</div></div>
+      <div class="result-item"><div class="result-label">Kleber (4kg/m²)</div><div class="result-value">${(withWaste * 4).toFixed(1)} kg</div></div>
+      <div class="result-item"><div class="result-label">Fugenmasse (0.5kg/m²)</div><div class="result-value">${(withWaste * 0.5).toFixed(1)} kg</div></div>
+    `;
+  }
+}
+
+// ============ EXPORT ============
+function exportTXT() {
+  const lines = ['TW FOTOMESSER - EXPORT', '='.repeat(35), `Datum: ${new Date().toLocaleString('de')}`, ''];
+  if (measurements.length) {
+    lines.push('MESSUNGEN:');
+    measurements.forEach(m => {
+      lines.push(`  ${m.label}: ${m.type==='area'?(m.area_real?m.area_real.toFixed(3)+' m²':'n/a'):(m.len_real?m.len_real.toFixed(1)+' cm':'n/a')}`);
+    });
+    lines.push('');
+  }
+  if (countPoints.length) {
+    lines.push(`ZÄHLUNG: ${countPoints.length} Objekte (manuell)`);
+    if (aiCountResult !== null) lines.push(`KI-ZÄHLUNG: ${aiCountResult} Objekte`);
+    lines.push('');
+  }
+  const areas = measurements.filter(m=>m.type==='area'&&m.area_real);
+  if (areas.length) {
+    const total = areas.reduce((s,m)=>s+m.area_real,0);
+    lines.push(`GESAMT: ${total.toFixed(3)} m² (${(total*1.1).toFixed(3)} m² mit 10% Verschnitt)`);
+  }
+  const blob = new Blob([lines.join('\n')], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `TW_Messung_${new Date().toISOString().slice(0,10)}.txt`;
+  a.click();
+  showNotif('✓ Export gestartet');
+}
+
+function copyToClipboard() {
+  const lines = [];
+  measurements.forEach(m => lines.push(`${m.label}: ${m.type==='area'?(m.area_real?m.area_real.toFixed(3)+' m²':'n/a'):(m.len_real?m.len_real.toFixed(1)+' cm':'n/a')}`));
+  if (countPoints.length) lines.push(`Zählung: ${countPoints.length} Stk`);
+  navigator.clipboard.writeText(lines.join('\n')).then(() => showNotif('✓ In Zwischenablage kopiert'));
+}
+
+// ============ AI ============
+async function runAI() {
+  const fileInput = document.getElementById('file-input');
+  if (!fileInput.files[0]) { showNotif('⚠ Zuerst ein Foto laden!'); return; }
+
+  document.getElementById('ai-box').style.display = 'block';
+  document.getElementById('ai-content').innerHTML = `
+    <div class="ai-thinking"><span class="spinner"></span><span>Analysiere Foto<span class="dot-anim"><span>.</span><span>.</span><span>.</span></span></span></div>`;
+
+  const reader = new FileReader();
+  reader.onload = async e => {
+    const base64 = e.target.result.split(',')[1];
+    const measSummary = measurements.length
+      ? measurements.map(m => `${m.label}: ${m.type==='area'?(m.area_real?m.area_real.toFixed(3)+' m²':'Fläche px'):(m.len_real?m.len_real.toFixed(1)+' cm':'Länge px')}`).join(', ')
+      : 'Noch keine manuellen Messungen.';
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
+              { type: 'text', text: `Du bist ein erfahrener Fliesenlegermeister-Assistent. Analysiere dieses Baustellenfoto präzise und kurz auf Deutsch.
+
+Manuelle Messungen bisher: ${measSummary}
+
+Analysiere:
+1. Was ist auf dem Bild zu sehen? (Raum, Material, Fliesen?)
+2. Schätze grob: Wieviel Fläche, wieviele Fliesen/Objekte sichtbar?
+3. Besonderheiten (Fugen, Aussparungen, Muster, Qualität)?
+4. Empfehlungen für die Messung?
+
+Antworte knapp in max 5 Sätzen. Verwende Fachbegriffe.` }
+            ]
+          }]
+        })
+      });
+      const data = await resp.json();
+      const text = data.content?.[0]?.text || 'Keine Antwort erhalten.';
+      document.getElementById('ai-content').innerHTML = `
+        <div class="ai-text">${text.replace(/\n/g,'<br>')}</div>
+        <div style="margin-top:10px">
+          <span class="ai-tag">KI-ANALYSE</span>
+          <span class="ai-tag yellow">CLAUDE</span>
+        </div>`;
+    } catch(err) {
+      document.getElementById('ai-content').innerHTML = `<div class="ai-text" style="color:#E8001C">Fehler: ${err.message}</div>`;
+    }
+  };
+  reader.readAsDataURL(fileInput.files[0]);
+}
+
+async function runCountAI() {
+  if (!countImgData) { showNotif('⚠ Zuerst ein Foto laden!'); return; }
+  const cat = document.getElementById('count-category').value;
+
+  document.getElementById('count-ai-box').style.display = 'block';
+  document.getElementById('count-ai-content').innerHTML = `
+    <div class="ai-thinking"><span class="spinner"></span><span>Zähle ${cat}<span class="dot-anim"><span>.</span><span>.</span><span>.</span></span></span></div>`;
+
+  const base64 = countImgData.split(',')[1];
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 500,
+        messages: [{
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: base64 } },
+            { type: 'text', text: `Zähle auf diesem Foto alle sichtbaren "${cat}" so genau wie möglich.
+
+Antworte NUR in diesem Format (JSON):
+{"anzahl": <Zahl>, "konfidenz": "<niedrig|mittel|hoch>", "notiz": "<kurze Erklärung auf Deutsch, max 1 Satz>"}
+
+Zähle wirklich sorgfältig. Nur vollständig sichtbare Objekte.` }
+          ]
+        }]
+      })
+    });
+    const data = await resp.json();
+    const raw = data.content?.[0]?.text || '{}';
+    let parsed;
+    try { parsed = JSON.parse(raw.replace(/```json|```/g,'').trim()); } catch { parsed = {anzahl:'?',konfidenz:'n/a',notiz:'Parsing-Fehler'}; }
+    aiCountResult = parsed.anzahl;
+    document.getElementById('ai-count').textContent = parsed.anzahl;
+    document.getElementById('count-ai-content').innerHTML = `
+      <div class="count-grid" style="margin-bottom:8px">
+        <div class="count-card red-card"><div class="count-num">${parsed.anzahl}</div><div class="count-label">KI zählt</div><div class="count-unit">${cat}</div></div>
+        <div class="count-card"><div class="count-num" style="font-size:1.2rem;color:var(--accent)">${parsed.konfidenz}</div><div class="count-label">Konfidenz</div></div>
+      </div>
+      <div class="ai-text">${parsed.notiz}</div>
+      <div style="margin-top:8px"><span class="ai-tag">GEZÄHLT</span><span class="ai-tag yellow">CLAUDE KI</span></div>`;
+    updateSummary();
+  } catch(err) {
+    document.getElementById('count-ai-content').innerHTML = `<div class="ai-text" style="color:#E8001C">Fehler: ${err.message}</div>`;
+  }
+}
+
+// ============ NOTIF ============
+function showNotif(msg) {
+  const n = document.getElementById('notif');
+  n.textContent = msg;
+  n.classList.add('show');
+  setTimeout(() => n.classList.remove('show'), 2800);
+}
+
+// ============ INIT ============
+updateSummary();
+updateCountCategory();
+</script>
+</body>
+</html>
